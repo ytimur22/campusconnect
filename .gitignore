@@ -1,0 +1,11 @@
+# Local config overrides
+.env
+config/config.local.php
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
+
+# Logs
+*.log

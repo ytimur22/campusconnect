@@ -92,13 +92,74 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
             flash('Event created successfully.');
             redirect('organizer', ['club_id' => $clubId]);
+
+        case 'mark_attendance':
+            require_login();
+            $sid     = (int)current_user()['student_id'];
+            $eventId = (int)$_POST['event_id'];
+            $clubId  = (int)event_club_id($eventId);
+            if (!is_organizer_of($sid, $clubId)) {
+                flash('Not authorized.', 'danger');
+                redirect('organizer');
+            }
+            $newStatus = ($_POST['attendance'] === 'attended') ? 'attended' : 'registered';
+            set_attendance($eventId, (int)$_POST['student_id'], $newStatus);
+            flash('Attendance updated.');
+            redirect('organizer', ['club_id' => $clubId, 'event_id' => $eventId]);
+
+        case 'set_event_status':
+            require_login();
+            $sid     = (int)current_user()['student_id'];
+            $eventId = (int)$_POST['event_id'];
+            $clubId  = (int)event_club_id($eventId);
+            if (!is_organizer_of($sid, $clubId)) {
+                flash('Not authorized.', 'danger');
+                redirect('organizer');
+            }
+            $st = in_array($_POST['status'], ['scheduled', 'cancelled', 'completed'], true)
+                ? $_POST['status'] : 'scheduled';
+            set_event_status($eventId, $st);
+            flash('Event status set to ' . $st . '.');
+            redirect('organizer', ['club_id' => $clubId]);
+
+        case 'post_announcement':
+            require_login();
+            $sid    = (int)current_user()['student_id'];
+            $clubId = (int)$_POST['club_id'];
+            if (!is_organizer_of($sid, $clubId)) {
+                flash('Not authorized.', 'danger');
+                redirect('organizer');
+            }
+            $title = trim($_POST['title'] ?? '');
+            $body  = trim($_POST['body'] ?? '');
+            if ($title === '' || $body === '') {
+                flash('Announcement title and body are required.', 'danger');
+            } else {
+                create_announcement($clubId, $title, $body);
+                flash('Announcement posted.');
+            }
+            redirect('organizer', ['club_id' => $clubId]);
+
+        case 'update_profile':
+            require_login();
+            $sid  = (int)current_user()['student_id'];
+            $name = trim($_POST['full_name'] ?? '');
+            $major = trim($_POST['major'] ?? '');
+            $year = max(1, min(6, (int)($_POST['year'] ?? 1)));
+            if ($name === '') {
+                flash('Name cannot be empty.', 'danger');
+            } else {
+                update_profile($sid, $name, $major, $year);
+                flash('Profile updated.');
+            }
+            redirect('profile');
     }
 }
 
 /* ---------------- Page rendering ---------------- */
 $views = [
     'home', 'login', 'register', 'events', 'event',
-    'clubs', 'club', 'dashboard', 'organizer',
+    'clubs', 'club', 'dashboard', 'organizer', 'profile',
 ];
 if (!in_array($page, $views, true)) {
     $page = 'home';

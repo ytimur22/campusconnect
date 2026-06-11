@@ -190,11 +190,63 @@ function all_venues(): array
     return q('SELECT * FROM venue ORDER BY name');
 }
 
+/** Update an event's lifecycle status (scheduled / cancelled / completed). */
+function set_event_status(int $eventId, string $status): void
+{
+    exec_sql('UPDATE event SET status = ? WHERE event_id = ?', [$status, $eventId]);
+}
+
+/** Mark a participant as attended / registered for an event. */
+function set_attendance(int $eventId, int $studentId, string $status): void
+{
+    exec_sql(
+        'UPDATE registration SET status = ? WHERE event_id = ? AND student_id = ?',
+        [$status, $eventId, $studentId]
+    );
+}
+
+/** The club that owns a given event (used for authorization checks). */
+function event_club_id(int $eventId): ?int
+{
+    $row = q1('SELECT club_id FROM event WHERE event_id = ?', [$eventId]);
+    return $row ? (int)$row['club_id'] : null;
+}
+
+/** Post an announcement for a club. */
+function create_announcement(int $clubId, string $title, string $body): void
+{
+    exec_sql(
+        'INSERT INTO announcement (club_id, title, body) VALUES (?, ?, ?)',
+        [$clubId, $title, $body]
+    );
+}
+
+/** Update the logged-in student's profile fields. */
+function update_profile(int $studentId, string $fullName, string $major, int $year): void
+{
+    exec_sql(
+        'UPDATE student SET full_name = ?, major = ?, year = ? WHERE student_id = ?',
+        [$fullName, $major, $year, $studentId]
+    );
+}
+
+/** Aggregate stats for a student's profile page. */
+function student_stats(int $studentId): array
+{
+    return q1("
+        SELECT
+            (SELECT COUNT(*) FROM membership   m WHERE m.student_id = :s1) AS clubs_joined,
+            (SELECT COUNT(*) FROM registration r WHERE r.student_id = :s2 AND r.status <> 'cancelled') AS events_registered,
+            (SELECT COUNT(*) FROM registration r WHERE r.student_id = :s3 AND r.status = 'attended')   AS events_attended
+    ", ['s1' => $studentId, 's2' => $studentId, 's3' => $studentId])
+        ?? ['clubs_joined' => 0, 'events_registered' => 0, 'events_attended' => 0];
+}
+
 /** Participant list for one event (organizer view). */
 function event_participants(int $eventId): array
 {
     return q("
-        SELECT s.full_name, s.email, s.major, r.status, r.registered_at
+        SELECT s.student_id, s.full_name, s.email, s.major, r.status, r.registered_at
         FROM registration r
         JOIN student s ON s.student_id = r.student_id
         WHERE r.event_id = ?

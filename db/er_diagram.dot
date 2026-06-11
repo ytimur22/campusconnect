@@ -1,0 +1,102 @@
+digraph CampusConnect_ER {
+    graph [rankdir=LR, splines=ortho, nodesep=0.6, ranksep=1.1, bgcolor="white",
+           fontname="Helvetica", label="CampusConnect — Entity-Relationship Diagram", labelloc=t, fontsize=20];
+    node  [shape=plaintext, fontname="Helvetica", fontsize=11];
+    edge  [fontname="Helvetica", fontsize=10, color="#444444", arrowhead=normal];
+
+    // ---------- Entities (tables) ----------
+    category [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white">
+        <tr><td bgcolor="#4f46e5" align="center"><font color="white"><b>category</b></font></td></tr>
+        <tr><td align="left"><b>category_id</b> (PK)</td></tr>
+        <tr><td align="left">name (UNIQUE)</td></tr>
+        <tr><td align="left">description</td></tr>
+        </table>>];
+
+    venue [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white">
+        <tr><td bgcolor="#4f46e5" align="center"><font color="white"><b>venue</b></font></td></tr>
+        <tr><td align="left"><b>venue_id</b> (PK)</td></tr>
+        <tr><td align="left">name</td></tr>
+        <tr><td align="left">building</td></tr>
+        <tr><td align="left">capacity (CHECK &gt; 0)</td></tr>
+        </table>>];
+
+    student [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white">
+        <tr><td bgcolor="#06b6d4" align="center"><font color="white"><b>student</b></font></td></tr>
+        <tr><td align="left"><b>student_id</b> (PK)</td></tr>
+        <tr><td align="left">full_name</td></tr>
+        <tr><td align="left">email (UNIQUE)</td></tr>
+        <tr><td align="left">password_hash</td></tr>
+        <tr><td align="left">major</td></tr>
+        <tr><td align="left">year (CHECK 1..6)</td></tr>
+        <tr><td align="left">created_at</td></tr>
+        </table>>];
+
+    club [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white">
+        <tr><td bgcolor="#06b6d4" align="center"><font color="white"><b>club</b></font></td></tr>
+        <tr><td align="left"><b>club_id</b> (PK)</td></tr>
+        <tr><td align="left">name (UNIQUE)</td></tr>
+        <tr><td align="left">description</td></tr>
+        <tr><td align="left"><i>category_id</i> (FK)</td></tr>
+        <tr><td align="left">founded_date</td></tr>
+        <tr><td align="left">created_at</td></tr>
+        </table>>];
+
+    event [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white">
+        <tr><td bgcolor="#10b981" align="center"><font color="white"><b>event</b></font></td></tr>
+        <tr><td align="left"><b>event_id</b> (PK)</td></tr>
+        <tr><td align="left"><i>club_id</i> (FK)</td></tr>
+        <tr><td align="left"><i>venue_id</i> (FK)</td></tr>
+        <tr><td align="left"><i>category_id</i> (FK)</td></tr>
+        <tr><td align="left">title</td></tr>
+        <tr><td align="left">description</td></tr>
+        <tr><td align="left">event_date</td></tr>
+        <tr><td align="left">start_time</td></tr>
+        <tr><td align="left">capacity (CHECK &gt; 0)</td></tr>
+        <tr><td align="left">status (ENUM)</td></tr>
+        </table>>];
+
+    membership [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white">
+        <tr><td bgcolor="#a855f7" align="center"><font color="white"><b>membership</b></font></td></tr>
+        <tr><td align="left"><b><i>student_id</i></b> (PK, FK)</td></tr>
+        <tr><td align="left"><b><i>club_id</i></b> (PK, FK)</td></tr>
+        <tr><td align="left">role (ENUM)</td></tr>
+        <tr><td align="left">joined_at</td></tr>
+        </table>>];
+
+    registration [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white">
+        <tr><td bgcolor="#a855f7" align="center"><font color="white"><b>registration</b></font></td></tr>
+        <tr><td align="left"><b><i>student_id</i></b> (PK, FK)</td></tr>
+        <tr><td align="left"><b><i>event_id</i></b> (PK, FK)</td></tr>
+        <tr><td align="left">status (ENUM)</td></tr>
+        <tr><td align="left">registered_at</td></tr>
+        </table>>];
+
+    announcement [label=<
+        <table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white">
+        <tr><td bgcolor="#f59e0b" align="center"><font color="white"><b>announcement</b></font></td></tr>
+        <tr><td align="left"><b>announcement_id</b> (PK)</td></tr>
+        <tr><td align="left"><i>club_id</i> (FK)</td></tr>
+        <tr><td align="left">title</td></tr>
+        <tr><td align="left">body</td></tr>
+        <tr><td align="left">posted_at</td></tr>
+        </table>>];
+
+    // ---------- Relationships (FK edges with cardinality) ----------
+    category -> club         [taillabel="1", headlabel="N", label="categorizes"];
+    category -> event        [taillabel="1", headlabel="N", label="tags"];
+    venue    -> event        [taillabel="1", headlabel="N", label="held at"];
+    club     -> event        [taillabel="1", headlabel="N", label="organizes"];
+    club     -> announcement [taillabel="1", headlabel="N", label="posts"];
+
+    student  -> membership   [taillabel="1", headlabel="N", label="has"];
+    club     -> membership   [taillabel="1", headlabel="N", label="has"];
+    student  -> registration [taillabel="1", headlabel="N", label="makes"];
+    event    -> registration [taillabel="1", headlabel="N", label="receives"];
+}

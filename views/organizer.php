@@ -18,9 +18,10 @@ $analytics   = q_club_event_analytics($clubId);     // ADVANCED QUERY #2
 $noEventClubs = q_clubs_without_events();            // ADVANCED QUERY #4
 $venues      = all_venues();
 $categories  = all_categories();
+$clubAnns    = club_announcements($clubId);
 
 // Inline participant list for a selected event
-$viewEventId = isset($_GET['event_id']) ? (int)$_GET['event_id'] : 0;
+$viewEventId  = isset($_GET['event_id']) ? (int)$_GET['event_id'] : 0;
 $participants = $viewEventId ? event_participants($viewEventId) : [];
 ?>
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
@@ -52,12 +53,13 @@ $participants = $viewEventId ? event_participants($viewEventId) : [];
                             <th>Event</th><th>Date</th>
                             <th class="text-center">Reg.</th>
                             <th class="text-center">Att.</th>
-                            <th style="width:150px">Fill rate</th>
+                            <th style="width:140px">Fill rate</th>
+                            <th>Status</th>
                             <th></th>
                         </tr></thead>
                         <tbody>
                         <?php if (!$analytics): ?>
-                            <tr><td colspan="6" class="text-muted">No events yet. Create one below.</td></tr>
+                            <tr><td colspan="7" class="text-muted">No events yet. Create one below.</td></tr>
                         <?php endif; ?>
                         <?php foreach ($analytics as $a): $fr = (float)$a['fill_rate_pct']; ?>
                             <tr>
@@ -69,7 +71,25 @@ $participants = $viewEventId ? event_participants($viewEventId) : [];
                                     <div class="progress"><div class="progress-bar <?= $fr >= 80 ? 'bg-success' : ($fr >= 40 ? '' : 'bg-warning') ?>" style="width: <?= min(100, $fr) ?>%"></div></div>
                                     <span class="small text-muted"><?= $fr ?>%</span>
                                 </td>
-                                <td><a href="<?= url('organizer', ['club_id' => $clubId, 'event_id' => $a['event_id']]) ?>" class="btn btn-outline-secondary btn-sm">Participants</a></td>
+                                <td>
+                                    <span class="badge bg-<?= $a['status']==='completed'?'success':($a['status']==='cancelled'?'secondary':'info') ?>"><?= e($a['status']) ?></span>
+                                </td>
+                                <td class="text-nowrap">
+                                    <a href="<?= url('organizer', ['club_id' => $clubId, 'event_id' => $a['event_id']]) ?>" class="btn btn-outline-secondary btn-sm">Participants</a>
+                                    <div class="dropdown d-inline">
+                                        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">Status</button>
+                                        <div class="dropdown-menu p-0">
+                                            <?php foreach (['scheduled','completed','cancelled'] as $st): ?>
+                                                <form method="post" action="<?= url('organizer') ?>" class="m-0">
+                                                    <input type="hidden" name="action" value="set_event_status">
+                                                    <input type="hidden" name="event_id" value="<?= $a['event_id'] ?>">
+                                                    <input type="hidden" name="status" value="<?= $st ?>">
+                                                    <button class="dropdown-item small">Mark <?= $st ?></button>
+                                                </form>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    </div>
+                                </td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>
@@ -83,8 +103,8 @@ $participants = $viewEventId ? event_participants($viewEventId) : [];
                 <div class="card-body">
                     <h6 class="card-title">Participant list</h6>
                     <div class="table-responsive">
-                        <table class="table table-sm">
-                            <thead><tr><th>Name</th><th>Email</th><th>Major</th><th>Status</th></tr></thead>
+                        <table class="table table-sm align-middle">
+                            <thead><tr><th>Name</th><th>Email</th><th>Major</th><th>Status</th><th>Attendance</th></tr></thead>
                             <tbody>
                             <?php foreach ($participants as $p): ?>
                                 <tr>
@@ -96,9 +116,27 @@ $participants = $viewEventId ? event_participants($viewEventId) : [];
                                             <?= e($p['status']) ?>
                                         </span>
                                     </td>
+                                    <td>
+                                        <?php if ($p['status'] !== 'cancelled'): ?>
+                                            <form method="post" action="<?= url('organizer') ?>" class="m-0">
+                                                <input type="hidden" name="action" value="mark_attendance">
+                                                <input type="hidden" name="event_id" value="<?= $viewEventId ?>">
+                                                <input type="hidden" name="student_id" value="<?= $p['student_id'] ?>">
+                                                <?php if ($p['status'] === 'attended'): ?>
+                                                    <input type="hidden" name="attendance" value="registered">
+                                                    <button class="btn btn-outline-secondary btn-sm">Undo attendance</button>
+                                                <?php else: ?>
+                                                    <input type="hidden" name="attendance" value="attended">
+                                                    <button class="btn btn-success btn-sm">Mark attended</button>
+                                                <?php endif; ?>
+                                            </form>
+                                        <?php else: ?>
+                                            <span class="text-muted small">—</span>
+                                        <?php endif; ?>
+                                    </td>
                                 </tr>
                             <?php endforeach; ?>
-                            <?php if (!$participants): ?><tr><td colspan="4" class="text-muted">No participants.</td></tr><?php endif; ?>
+                            <?php if (!$participants): ?><tr><td colspan="5" class="text-muted">No participants.</td></tr><?php endif; ?>
                             </tbody>
                         </table>
                     </div>
@@ -156,6 +194,35 @@ $participants = $viewEventId ? event_participants($viewEventId) : [];
                     </div>
                     <button class="btn btn-primary w-100">Create event</button>
                 </form>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-megaphone text-primary me-1"></i>Post an Announcement</h5>
+                <form method="post" action="<?= url('organizer') ?>">
+                    <input type="hidden" name="action" value="post_announcement">
+                    <input type="hidden" name="club_id" value="<?= $clubId ?>">
+                    <div class="mb-2">
+                        <input type="text" name="title" class="form-control form-control-sm" placeholder="Announcement title" required>
+                    </div>
+                    <div class="mb-2">
+                        <textarea name="body" class="form-control form-control-sm" rows="2" placeholder="What's the news?" required></textarea>
+                    </div>
+                    <button class="btn btn-primary btn-sm w-100">Post to <?= e($club['name']) ?></button>
+                </form>
+                <?php if ($clubAnns): ?>
+                    <hr>
+                    <p class="small text-muted mb-1">Recent announcements:</p>
+                    <ul class="list-group list-group-flush">
+                        <?php foreach (array_slice($clubAnns, 0, 3) as $an): ?>
+                            <li class="list-group-item px-0 py-1">
+                                <span class="fw-semibold small"><?= e($an['title']) ?></span>
+                                <span class="text-muted small d-block"><?= fmt_date($an['posted_at']) ?></span>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
             </div>
         </div>
 

@@ -33,8 +33,10 @@ $me = current_user();
             </ul>
             <ul class="navbar-nav">
                 <?php if ($me): ?>
-                    <li class="nav-item d-flex align-items-center text-white-50 me-3">
-                        <i class="bi bi-person-circle me-1"></i><?= e($me['full_name']) ?>
+                    <li class="nav-item">
+                        <a class="nav-link" href="<?= url('profile') ?>">
+                            <i class="bi bi-person-circle me-1"></i><?= e($me['full_name']) ?>
+                        </a>
                     </li>
                     <li class="nav-item">
                         <form method="post" action="<?= url('home') ?>" class="m-0">

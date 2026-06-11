@@ -2,8 +2,7 @@
 
 **COMP 306 — Database Management Systems · Group Project Report**
 
-**Members:** Yusuf Osman Timur, Member 2, Member 3, Member 4, Member 5
-*(replace with your actual group members)*
+**Members:** Yusuf Osman Timur, Melik Yusuf Kendal
 
 ---
 
